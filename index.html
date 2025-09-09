@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        /* CSS Variables for dynamic theming */
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --text-color: #333;
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --transition-speed: 0.3s;
+        }
+
+        /* Dark mode variables */
+        [data-theme="dark"] {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --text-color: #f5f7fa;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+        }
+
+        /* Weather-specific themes */
+        .sunny {
+            --primary-color: #f39c12;
+            --secondary-color: #e67e22;
+            --bg-color: #fff9e6;
+        }
+
+        .cloudy {
+            --primary-color: #95a5a6;
+            --secondary-color: #7f8c8d;
+            --bg-color: #ecf0f1;
+        }
+
+        .rainy {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --bg-color: #e3f2fd;
+        }
+
+        .snowy {
+            --primary-color: #ecf0f1;
+            --secondary-color: #bdc3c7;
+            --bg-color: #f5f7fa;
+        }
+
+        .thunderstorm {
+            --primary-color: #9b59b6;
+            --secondary-color: #8e44ad;
+            --bg-color: #f4ecf7;
+        }
+
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            transition: background-color 0.5s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .app-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            transition: transform 0.3s;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(30deg);
+        }
+
+        /* Search Bar */
+        .search-container {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border-radius: 50px;
+            border: none;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            box-shadow: 0 4px 15px var(--shadow-color);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary-color);
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        .search-btn:hover {
+            background: var(--secondary-color);
+        }
+
+        /* Weather Card */
+        .weather-card {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px var(--shadow-color);
+            text-align: center;
+            animation: fadeIn 0.5s ease-in-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .weather-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            z-index: 0;
+        }
+
+        .weather-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .location {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .weather-icon {
+            width: 100px;
+            height: 100px;
+            margin-right: 20px;
+        }
+
+        .temperature {
+            font-size: 3.5rem;
+            font-weight: 700;
+        }
+
+        .weather-description {
+            font-size: 1.2rem;
+            text-transform: capitalize;
+            margin-bottom: 20px;
+            color: var(--secondary-color);
+        }
+
+        .weather-details {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .detail-label {
+            font-size: 0.9rem;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 5px solid var(--primary-color);
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Error Message */
+        .error-message {
+            background-color: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            animation: shake 0.5s;
+            display: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .app-title {
+                font-size: 1.5rem;
+            }
+            
+            .weather-card {
+                padding: 20px;
+            }
+            
+            .temperature {
+                font-size: 2.5rem;
+            }
+            
+            .weather-icon {
+                width: 80px;
+                height: 80px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .weather-details {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .weather-main {
+                flex-direction: column;
+            }
+            
+            .weather-icon {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="app-title">Weather Forecast</h1>
+            <button class="theme-toggle" id="theme-toggle">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <div class="search-container">
+            <input type="text" class="search-input" id="search-input" placeholder="Search for a city...">
+            <button class="search-btn" id="search-btn">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <div class="weather-card" id="weather-card">
+            <div class="loader" id="loader"></div>
+            <div class="weather-content" id="weather-content" style="display: none;">
+                <h2 class="location" id="location">--</h2>
+                <div class="weather-main">
+                    <img class="weather-icon" id="weather-icon" src="" alt="Weather icon">
+                    <div class="temperature" id="temperature">--°C</div>
+                </div>
+                <p class="weather-description" id="weather-description">--</p>
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Humidity</span>
+                        <span class="detail-value" id="humidity">--%</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Wind Speed</span>
+                        <span class="detail-value" id="wind-speed">-- m/s</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const themeToggle = document.getElementById('theme-toggle');
+        const loader = document.getElementById('loader');
+        const weatherContent = document.getElementById('weather-content');
+        const errorMessage = document.getElementById('error-message');
+        
+        // Weather Elements
+        const locationElement = document.getElementById('location');
+        const temperatureElement = document.getElementById('temperature');
+        const weatherIconElement = document.getElementById('weather-icon');
+        const weatherDescriptionElement = document.getElementById('weather-description');
+        const humidityElement = document.getElementById('humidity');
+        const windSpeedElement = document.getElementById('wind-speed');
+
+        // API Key - Replace with your own OpenWeatherMap API key
+        const API_KEY = '24fcc0ba51aba1a42bd64757e60fcd40';
+        const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check for saved theme preference
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+            
+            // Get user's location on load
+            getUserLocation();
+            
+            // Event listeners
+            searchBtn.addEventListener('click', () => {
+                const city = searchInput.value.trim();
+                if (city) {
+                    getWeatherByCity(city);
+                } else {
+                    showError('Please enter a city name');
+                }
+            });
+            
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const city = searchInput.value.trim();
+                    if (city) {
+                        getWeatherByCity(city);
+                    } else {
+                        showError('Please enter a city name');
+                    }
+                }
+            });
+            
+            themeToggle.addEventListener('click', toggleTheme);
+        });
+
+        // Get user's current location
+        function getUserLocation() {
+            showLoader();
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        const { latitude, longitude } = position.coords;
+                        getWeatherByCoords(latitude, longitude);
+                    },
+                    error => {
+                        hideLoader();
+                        // If user denies location access, load a default city
+                        getWeatherByCity('London');
+                        showError('Location access denied. Showing weather for London.');
+                    }
+                );
+            } else {
+                hideLoader();
+                getWeatherByCity('London');
+                showError('Geolocation is not supported by your browser. Showing weather for London.');
+            }
+        }
+
+        // Get weather by coordinates
+        async function getWeatherByCoords(lat, lon) {
+            try {
+                const response = await fetch(`${API_URL}?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`);
+                
+                if (!response.ok) {
+                    throw new Error('Weather data not found');
+                }
+                
+                const data = await response.json();
+                displayWeatherData(data);
+            } catch (error) {
+                hideLoader();
+                showError('Failed to fetch weather data. Please try again.');
+                console.error(error);
+            }
+        }
+
+        // Get weather by city name
+        async function getWeatherByCity(city) {
+            showLoader();
+            
+            try {
+                const response = await fetch(`${API_URL}?q=${city}&appid=${API_KEY}&units=metric`);
+                
+                if (!response.ok) {
+                    throw new Error('City not found');
+                }
+                
+                const data = await response.json();
+                displayWeatherData(data);
+            } catch (error) {
+                hideLoader();
+                showError('City not found. Please check the spelling and try again.');
+                console.error(error);
+            }
+        }
+
+        // Display weather data
+        function displayWeatherData(data) {
+            hideLoader();
+            hideError();
+            
+            // Update DOM elements
+            locationElement.textContent = `${data.name}, ${data.sys.country}`;
+            temperatureElement.textContent = `${Math.round(data.main.temp)}°C`;
+            weatherDescriptionElement.textContent = data.weather[0].description;
+            humidityElement.textContent = `${data.main.humidity}%`;
+            windSpeedElement.textContent = `${data.wind.speed} m/s`;
+            
+            // Set weather icon
+            const iconCode = data.weather[0].icon;
+            weatherIconElement.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+            weatherIconElement.alt = data.weather[0].description;
+            
+            // Set weather theme based on weather condition
+            setWeatherTheme(data.weather[0].main);
+            
+            // Show weather content
+            weatherContent.style.display = 'block';
+        }
+
+        // Set theme based on weather condition
+        function setWeatherTheme(weatherCondition) {
+            // Remove existing weather classes
+            document.body.classList.remove('sunny', 'cloudy', 'rainy', 'snowy', 'thunderstorm');
+            
+            // Add appropriate class based on weather
+            switch(weatherCondition.toLowerCase()) {
+                case 'clear':
+                    document.body.classList.add('sunny');
+                    break;
+                case 'clouds':
+                    document.body.classList.add('cloudy');
+                    break;
+                case 'rain':
+                case 'drizzle':
+                    document.body.classList.add('rainy');
+                    break;
+                case 'snow':
+                    document.body.classList.add('snowy');
+                    break;
+                case 'thunderstorm':
+                    document.body.classList.add('thunderstorm');
+                    break;
+                default:
+                    // Default theme
+                    break;
+            }
+        }
+
+        // Toggle between light and dark mode
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        // Update theme toggle icon
+        function updateThemeIcon(theme) {
+            const icon = themeToggle.querySelector('i');
+            if (theme === 'light') {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            } else {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            }
+        }
+
+        // Show loader
+        function showLoader() {
+            loader.style.display = 'block';
+            weatherContent.style.display = 'none';
+        }
+
+        // Hide loader
+        function hideLoader() {
+            loader.style.display = 'none';
+        }
+
+        // Show error message
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            
+            // Hide error after 5 seconds
+            setTimeout(() => {
+                hideError();
+            }, 5000);
+        }
+
+        // Hide error message
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
